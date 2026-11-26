@@ -147,6 +147,12 @@ export default tseslint.config(
     },
   },
   {
+    // The Storybook manager is a separate document: it cannot read --gl-* variables, so its theme copies the token values.
+    name: 'gridline/manager-theme',
+    files: ['.storybook/manager.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
     name: 'gridline/named-exports',
     files: ['src/**/*.{ts,tsx}'],
     ignores: [STORY_GLOB],
