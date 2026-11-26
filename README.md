@@ -28,6 +28,11 @@ npm run check      # typecheck + lint + boundary self-test
 8. **Colour is data.** Saturated colour appears only where it encodes a value.
 9. **No bare ground.** Every block sits in a cell that touches its frame. Padding belongs to the cell, never a gap around a box.
 
+## For agents
+
+The [`gridline` skill](.claude/skills/gridline/SKILL.md) describes the drawing principle, the tokens,
+which component to use and the review checklist. Claude Code loads it for any design work in this repository.
+
 ## Atomic layers
 
 ```
