@@ -27,6 +27,11 @@ npm run check      # typecheck + lint + boundary self-test
 7. **Inversion selects.** The selected row or tab flips to solid tint.
 8. **Colour is data.** Saturated colour appears only where it encodes a value.
 
+## For agents
+
+The [`gridline` skill](.claude/skills/gridline/SKILL.md) describes the drawing principle, the tokens,
+which component to use and the review checklist. Claude Code loads it for any design work in this repository.
+
 ## Atomic layers
 
 ```
