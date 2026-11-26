@@ -19,8 +19,8 @@ graph paper with one pen?"*
 2. **Shared borders.** Neighbours touch. One rule separates two cells: no gap + two borders, no double line.
    The second of two stacked blocks drops its `border-top`; the last item of a list drops its `border-bottom`.
 3. **No bare ground.** A block sits in a cell that touches its frame. Padding belongs to the cell, never to a
-   margin around a box. *(Rule 9, introduced on branch `claude/blissful-gates-lzn6yy` with `.gl-region`;
-   check it is merged before relying on the class.)*
+   margin around a box. Put content in a `.gl-region` (see `src/tokens/base.css`): a framed block placed
+   directly in it fills the region edge to edge and shares its rules; text keeps the 24px cell padding.
 4. **The page is a Frame.** Two continuous vertical rails (`Frame`, max 1280px); `Section`s stack between them
    with no margin, separated by a strong rule. App shells are grid columns split by strong rules.
 

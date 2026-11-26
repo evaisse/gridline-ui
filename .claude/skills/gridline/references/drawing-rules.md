@@ -29,7 +29,8 @@ Derived from [`tokens.css`](../../../../src/tokens/tokens.css), [`base.css`](../
 ### 1.3 No bare ground (rule 9)
 - A framed block placed in a region fills it edge to edge and shares the region's rules: no margin around it,
   no double line. Text keeps the cell padding (`--gl-cell-y` / `--gl-cell-x`, 24px), capped by `--gl-measure`.
-- Implemented by `.gl-region` on branch `claude/blissful-gates-lzn6yy` (not yet on `main` at the time of writing).
+- Implemented by `.gl-region` in [`base.css`](../../../../src/tokens/base.css). The framed blocks it absorbs are
+  listed in its selector; add a new framed component there.
 
 ### 1.4 The page frame
 - A page is a `Frame`: `max-width: 1280px` bounded by **two continuous vertical rails** (strong `border-inline`).
