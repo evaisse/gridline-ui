@@ -1,6 +1,7 @@
 import { addons } from 'storybook/manager-api';
 import { create } from 'storybook/theming';
 import { GLOBALS_UPDATED, SET_GLOBALS } from 'storybook/internal/core-events';
+import { version } from '../package.json';
 
 /*
  * The Storybook chrome (sidebar, toolbar, addon panel) always takes the opposite brightness of the
@@ -8,8 +9,14 @@ import { GLOBALS_UPDATED, SET_GLOBALS } from 'storybook/internal/core-events';
  * dark preview → light chrome. The palettes copy the Gridline tokens (tokens.css): the manager is a
  * separate document and cannot read the --gl-* variables.
  */
+// Storybook renders a text-only brand title as HTML: the name, then the package version as a ruled mono tag.
+const versionTag =
+  `<span style="display:inline-block;margin-left:8px;padding:0 6px;border:1px solid currentColor;border-radius:2px;` +
+  `font-family:'JetBrains Mono Variable','JetBrains Mono',ui-monospace,monospace;font-size:10px;font-weight:400;` +
+  `line-height:18px;letter-spacing:0.03em;vertical-align:middle;opacity:0.7">v${version}</span>`;
+
 const shared = {
-  brandTitle: 'Gridline UI',
+  brandTitle: `Gridline UI${versionTag}`,
   fontBase: "'Inter Variable', Inter, system-ui, sans-serif",
   fontCode: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace",
   appBorderRadius: 2,
