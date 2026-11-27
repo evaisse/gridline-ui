@@ -76,7 +76,7 @@ off under `prefers-reduced-motion`. Textures `.gl-dots` / `.gl-hatch` only on em
 - Use only `--gl-*` tokens; hard-coded colours fail ESLint. Atoms and templates are stateless.
 - Dress headless parts (Radix, cmdk) with `styled(Component, 'gl-…')` from `src/utils/styled`.
 - Reuse `.gl-pop`, `.gl-menu-item`, `.gl-menu-label`, `.gl-menu-sep` for any floating surface or menu.
-- `npm run check` must pass.
+- `npm run check` must pass, then `npm run build && npm run test:visual` (no new visual-lint finding).
 
 ### Drawing outside React (mock-up, SVG, slide, HTML artifact)
 Copy the `:root` block of [`src/tokens/tokens.css`](../../../src/tokens/tokens.css) and apply the same rules.
@@ -93,7 +93,10 @@ stacked parts split by a 1px paper line, legend in mono caps. Icons: 16px box, 1
 - [ ] Saturated colour only on data; text in ink.
 - [ ] Titles serif 400; labels, buttons, heads, figures in mono caps; numbers tabular.
 - [ ] Heights 40/32/24/20px; spacing in multiples of 4 from tokens.
-- [ ] Only `--gl-*` tokens; `npm run check` passes.
+- [ ] Only `--gl-*` tokens; `npm run check` and `npm run test:visual` pass.
+
+The visual lint (`npm run test:visual`, README § Visual lint) checks double rules on screenshots, borders
+wider than 1px, off-scale spacing and block alignment in a browser; read `visual-report/report.md` for the culprits.
 
 Quick audit on CSS: `grep -rnE "box-shadow|gradient|border-radius: ?([3-9]|[1-9][0-9])|2px solid|#[0-9a-f]{3,6}" src --include=*.css`
 (`box-shadow` is legitimate only for the 1px cell rules of `Grid`.)

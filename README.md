@@ -14,6 +14,7 @@ npm install
 npm run dev        # Storybook on http://localhost:6006
 npm run build      # static Storybook in storybook-static/
 npm run check      # typecheck + lint + boundary self-test
+npm run test:visual  # after `npm run build`: the drawing rules, checked in a browser
 ```
 
 ## The nine rules
@@ -225,6 +226,27 @@ All charts sit in a `ChartFrame` and read their colours from `--gl-data-1` to `-
 | Resizable panels | `react-resizable-panels` |
 | One-time code input | `input-otp` |
 | Assistant | `@assistant-ui/react`, `@assistant-ui/react-markdown`, `remark-gfm` |
+
+## Visual lint
+
+`npm run test:visual` (`scripts/visual-lint.mjs`) opens every story of `storybook-static/` in Chromium,
+in light and dark, and checks what ESLint cannot see:
+
+| Check | How | Catches |
+|---|---|---|
+| `double-rule` | screenshot pixels | two 1px lines side by side: two borders that touch instead of being shared |
+| `thick-border` | computed style | a border wider than 1px |
+| `off-scale` | computed style | a padding or gap off the 4px scale (0, 4, 8, 12, 16, 24, 40, 64; a 1px gap is allowed for `Grid`) |
+| `misaligned` | text positions | the header, body, toolbar and footer of one block start their text at different x |
+
+Glyphs, SVG and media are hidden before the screenshot, so only CSS rules are measured. Each double rule
+is reported with the two elements that draw it, and `visual-report/shots/` holds the screenshots with the
+double rules bracketed in red.
+
+Existing findings are recorded in `scripts/visual-lint.baseline.json`. The run fails only on a finding the
+baseline does not hold: fix old ones at your pace, then run `npm run test:visual:update` to lock in the
+improvement. `--filter=<story id part>` limits a run; `--themes=light` skips dark. CI runs it on every push
+and pull request (`.github/workflows/visual-lint.yml`) and uploads the report.
 
 ## Import rules enforced by ESLint
 

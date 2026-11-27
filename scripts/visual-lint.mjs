@@ -111,7 +111,7 @@ function findDoubleRules(png) {
 function annotate(png, segments) {
   for (const s of segments) {
     for (let k = 0; k < s.length; k++) {
-      for (let w = -1; w <= 2; w++) {
+      for (const w of [-4, -3, 4, 5]) { // bracket the two lines, leave them visible
         const x = s.dir === 'horizontal' ? s.x + k : s.x + w;
         const y = s.dir === 'horizontal' ? s.y + w : s.y + k;
         if (x < 0 || y < 0 || x >= png.width || y >= png.height) continue;
@@ -192,7 +192,8 @@ function domChecks() {
     for (const [prop, raw] of spacing) {
       if (raw === 'normal') continue;
       const v = Math.round(parseFloat(raw) * 10) / 10;
-      if (!SCALE.has(v)) findings.push({ check: 'off-scale', key: `${who} ${prop} ${v}px` });
+      if (SCALE.has(v) || (v === 1 && prop.includes('gap'))) continue; // a 1px gap is Grid's shared-border technique
+      findings.push({ check: 'off-scale', key: `${who} ${prop} ${v}px` });
     }
 
     // A block's parts must start their text at the same x (shared inline padding).
@@ -200,13 +201,24 @@ function domChecks() {
     if (block) {
       const parts = [...el.children].filter((c) => [...c.classList].some((k) => k.startsWith(`${block}__`) && PARTS.test(k)) && visible(c));
       if (parts.length > 1) {
-        const starts = parts.map((p) => {
-          const r = p.getBoundingClientRect();
-          const s = getComputedStyle(p);
-          return { part: [...p.classList].find((k) => k.startsWith(`${block}__`)), x: Math.round(r.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft)) };
-        });
+        // Measure where the first line of text of each part actually starts, so a body whose padding is 0
+        // because it holds a full-bleed block (rule 9) is judged by the text inside that block.
+        const firstTextX = (part) => {
+          const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const rect = [...range.getClientRects()].find((r) => r.width > 0);
+            if (rect) return Math.round(rect.left);
+          }
+          return null;
+        };
+        const starts = parts
+          .map((p) => ({ part: [...p.classList].find((k) => k.startsWith(`${block}__`)), x: firstTextX(p) }))
+          .filter((s) => s.x !== null);
         const xs = new Set(starts.map((s) => s.x));
-        if (xs.size > 1) {
+        if (xs.size > 1 && Math.max(...xs) - Math.min(...xs) > 1) {
           const left = Math.min(...starts.map((s) => s.x));
           findings.push({ check: 'misaligned', key: `.${block} ${starts.map((s) => `${s.part.split('__')[1]}+${s.x - left}`).join(' ')}` });
         }
@@ -316,7 +328,7 @@ async function main() {
     `## Fixed (${fixed.length})`, '', ...fixed.map(([k, n]) => `- ${k} (baseline ${n}, now ${sorted[k] ?? 0})`), '',
     `## Errors (${errors.length})`, '', ...errors.map((r) => `- ${r.id} ${r.theme}: ${r.error}`), '',
     '## All findings', '', ...Object.entries(sorted).map(([k, n]) => (seenIn[k] ? `- ${k} (in ${[...seenIn[k]].slice(0, 3).join(', ')}${seenIn[k].size > 3 ? ` +${seenIn[k].size - 3}` : ''})` : `- ${k} ×${n}`)), '',
-    'Annotated screenshots of double rules: `shots/` (the rules are painted red).',
+    'Annotated screenshots of double rules: `shots/` (each double rule is bracketed in red).',
   ];
   await writeFile(join(REPORT_DIR, 'report.md'), lines.join('\n'));
   await writeFile(join(REPORT_DIR, 'report.json'), JSON.stringify({ counts: sorted, results }, null, 2));
