@@ -1,0 +1,32 @@
+name: Visual lint
+
+# Renders every story in light and dark and checks the drawing rules (double rules, thick borders,
+# off-scale spacing, misaligned block parts). Fails only on findings the baseline does not hold.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  visual-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:visual
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: visual-report
+          if-no-files-found: ignore
