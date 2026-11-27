@@ -201,24 +201,32 @@ function domChecks() {
     if (block) {
       const parts = [...el.children].filter((c) => [...c.classList].some((k) => k.startsWith(`${block}__`) && PARTS.test(k)) && visible(c));
       if (parts.length > 1) {
-        // Measure where the first line of text of each part actually starts, so a body whose padding is 0
-        // because it holds a full-bleed block (rule 9) is judged by the text inside that block.
-        const firstTextX = (part) => {
-          const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
-          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (!node.textContent.trim()) continue;
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            const rect = [...range.getClientRects()].find((r) => r.width > 0);
-            if (rect) return Math.round(rect.left);
+        // Measure where the content of each part starts: the leftmost child box or text. A child that fills
+        // the part edge to edge (a full-bleed block, rule 9) is looked into rather than counted.
+        const contentLeft = (node) => {
+          const box = node.getBoundingClientRect();
+          let left = Infinity;
+          for (const child of node.childNodes) {
+            if (child.nodeType === Node.TEXT_NODE) {
+              if (!child.textContent.trim()) continue;
+              const range = document.createRange();
+              range.selectNodeContents(child);
+              for (const r of range.getClientRects()) if (r.width > 0) left = Math.min(left, r.left);
+            } else if (child.nodeType === Node.ELEMENT_NODE && visible(child)) {
+              const r = child.getBoundingClientRect();
+              const fullBleed = Math.abs(r.left - box.left) < 1 && Math.abs(r.right - box.right) < 1;
+              left = Math.min(left, fullBleed ? contentLeft(child) : r.left);
+            }
           }
-          return null;
+          return left;
         };
         const starts = parts
-          .map((p) => ({ part: [...p.classList].find((k) => k.startsWith(`${block}__`)), x: firstTextX(p) }))
-          .filter((s) => s.x !== null);
+          .map((p) => ({ part: [...p.classList].find((k) => k.startsWith(`${block}__`)), x: Math.round(contentLeft(p)) }))
+          .filter((s) => Number.isFinite(s.x));
         const xs = new Set(starts.map((s) => s.x));
-        if (xs.size > 1 && Math.max(...xs) - Math.min(...xs) > 1) {
+        const spread = Math.max(...xs) - Math.min(...xs);
+        // 2–24px is a padding mismatch; a wider spread is a layout choice (a logo, a centred title).
+        if (spread > 1 && spread <= 24) {
           const left = Math.min(...starts.map((s) => s.x));
           findings.push({ check: 'misaligned', key: `.${block} ${starts.map((s) => `${s.part.split('__')[1]}+${s.x - left}`).join(' ')}` });
         }
