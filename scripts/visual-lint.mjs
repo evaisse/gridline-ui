@@ -42,7 +42,6 @@ const UPDATE = Boolean(arg('update-baseline', false));
 
 /** Pixel thresholds, tuned on the tokens: a 14 % rule differs from paper by ≥ 24 on some channel, surface-1 by < 10. */
 const LINE_DELTA = 14; // a pixel belongs to a line if it differs this much from the ground on both sides
-const GROUND_DELTA = 10; // the ground on both sides of the line must match within this
 const MIN_RUN = 20; // shortest double rule reported, in px; shorter runs are glyphs or icons
 
 // Freeze the page and hide what is not a CSS rule: glyphs, SVG (icons, charts), media and motion.
@@ -75,12 +74,16 @@ function serve(dir) {
 
 // ---------------------------------------------------------------------------------------------------- pixels
 
-/** Finds runs where two adjacent pixel lines both stand out from an identical ground on either side. */
-function findDoubleRules(png) {
+/** Finds runs of two adjacent ink lines, each standing out from the pixel line beside it. `paper` is [r, g, b]. */
+function findDoubleRules(png, paper) {
   const { width: W, height: H, data } = png;
   const at = (x, y) => (y * W + x) * 4;
   const delta = (i, j) => Math.max(Math.abs(data[i] - data[j]), Math.abs(data[i + 1] - data[j + 1]), Math.abs(data[i + 2] - data[j + 2]));
-  const isDouble = (a, b, c, d) => delta(a, d) <= GROUND_DELTA && delta(b, a) >= LINE_DELTA && delta(c, d) >= LINE_DELTA;
+  // b and c are the two candidate lines, a and d their outer neighbours. Both must be ink, not paper (a strip
+  // of paper is a gap, such as the space between a focus ring and its swatch), and each must stand out from its
+  // outer neighbour (otherwise it is the edge of a fill). The grounds on either side may differ.
+  const ink = (i) => Math.max(Math.abs(data[i] - paper[0]), Math.abs(data[i + 1] - paper[1]), Math.abs(data[i + 2] - paper[2])) >= LINE_DELTA;
+  const isDouble = (a, b, c, d) => ink(b) && ink(c) && delta(b, a) >= LINE_DELTA && delta(c, d) >= LINE_DELTA;
   const found = [];
 
   for (let y = 1; y < H - 2; y++) {
@@ -255,7 +258,15 @@ async function checkStory(page, base, story, theme) {
 
   const buffer = await page.screenshot({ animations: 'disabled' });
   const png = PNG.sync.read(buffer);
-  const segments = findDoubleRules(png);
+  const paper = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;background:var(--gl-paper)';
+    document.body.append(probe);
+    const rgb = getComputedStyle(probe).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number);
+    probe.remove();
+    return rgb;
+  });
+  const segments = findDoubleRules(png, paper);
   const names = segments.length ? await page.evaluate(culprits, segments) : [];
   const findings = segments.map((s, i) => ({ check: 'double-rule', key: `${s.dir} ${names[i]}`, at: s }));
   if (theme === THEMES[0]) findings.push(...(await page.evaluate(domChecks)));
@@ -322,7 +333,8 @@ async function main() {
   const scoped = (key) => !FILTER || key.split(' | ')[0].includes(FILTER);
   const baseline = existsSync(BASELINE) ? JSON.parse(await readFile(BASELINE, 'utf8')) : {};
   const added = Object.entries(sorted).filter(([k, n]) => n > (baseline[k] ?? 0));
-  const fixed = Object.entries(baseline).filter(([k, n]) => (FILTER ? scoped(k) && !k.startsWith('*') : true) && (sorted[k] ?? 0) < n);
+  const ranTheme = (key) => key.startsWith('*') || THEMES.includes(key.split(' | ')[1]);
+  const fixed = Object.entries(baseline).filter(([k, n]) => (FILTER ? scoped(k) && !k.startsWith('*') : true) && ranTheme(k) && (sorted[k] ?? 0) < n);
   const errors = results.filter((r) => r.error);
 
   const byCheck = {};
