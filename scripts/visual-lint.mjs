@@ -320,8 +320,11 @@ async function main() {
       // Double rules depend on the layout of a story: count them per story and theme.
       // DOM findings come from a component's CSS: record each once, whatever the story.
       if (f.check === 'double-rule') {
-        const key = `${r.id} | ${r.theme} | ${f.check} | ${f.key}`;
+        // Keyed by direction only: which element elementsFromPoint names can change with sub-pixel layout
+        // (it differed between this machine and CI), so the culprits go to the report, not the key.
+        const key = `${r.id} | ${r.theme} | ${f.check} | ${f.at.dir}`;
         counts[key] = (counts[key] ?? 0) + 1;
+        (seenIn[key] ??= new Set()).add(f.key.slice(f.at.dir.length + 1));
       } else {
         counts[`* | * | ${f.check} | ${f.key}`] = 1;
         (seenIn[`* | * | ${f.check} | ${f.key}`] ??= new Set()).add(r.id);
@@ -344,10 +347,14 @@ async function main() {
     '# Visual lint', '',
     `${stories.length} stories × ${THEMES.join(', ')} · ${Object.values(sorted).reduce((a, b) => a + b, 0)} findings`, '',
     '| Check | Findings |', '|---|---|', ...Object.entries(byCheck).map(([c, n]) => `| ${c} | ${n} |`), '',
-    `## New (${added.length})`, '', ...added.map(([k, n]) => `- ${k} ×${n} (baseline ${baseline[k] ?? 0})`), '',
+    `## New (${added.length})`, '', ...added.map(([k, n]) => `- ${k} ×${n} (baseline ${baseline[k] ?? 0})${seenIn[k] && !k.startsWith('*') ? ` — ${[...seenIn[k]].join('; ')}` : ''}`), '',
     `## Fixed (${fixed.length})`, '', ...fixed.map(([k, n]) => `- ${k} (baseline ${n}, now ${sorted[k] ?? 0})`), '',
     `## Errors (${errors.length})`, '', ...errors.map((r) => `- ${r.id} ${r.theme}: ${r.error}`), '',
-    '## All findings', '', ...Object.entries(sorted).map(([k, n]) => (seenIn[k] ? `- ${k} (in ${[...seenIn[k]].slice(0, 3).join(', ')}${seenIn[k].size > 3 ? ` +${seenIn[k].size - 3}` : ''})` : `- ${k} ×${n}`)), '',
+    '## All findings', '', ...Object.entries(sorted).map(([k, n]) => {
+      const list = seenIn[k] ? [...seenIn[k]] : [];
+      const more = list.length > 3 ? ` +${list.length - 3}` : '';
+      return k.startsWith('*') ? `- ${k} (in ${list.slice(0, 3).join(', ')}${more})` : `- ${k} ×${n} (${list.slice(0, 3).join('; ')}${more})`;
+    }), '',
     'Annotated screenshots of double rules: `shots/` (each double rule is bracketed in red).',
   ];
   await writeFile(join(REPORT_DIR, 'report.md'), lines.join('\n'));
@@ -369,7 +376,7 @@ async function main() {
   if (errors.length) console.log(`${errors.length} stories failed to render.`);
   if (added.length) {
     console.error(`\n${added.length} new findings:`);
-    for (const [k, n] of added.slice(0, 40)) console.error(`  ${k} ×${n}`);
+    for (const [k, n] of added.slice(0, 40)) console.error(`  ${k} ×${n}${seenIn[k] && !k.startsWith('*') ? ` — ${[...seenIn[k]].join('; ')}` : ''}`);
     process.exit(1);
   }
   if (errors.length) process.exit(1);
