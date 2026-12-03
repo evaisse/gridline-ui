@@ -29,6 +29,13 @@ npm run test:visual  # after `npm run build`: the drawing rules, checked in a br
 8. **Colour is data.** Saturated colour appears only where it encodes a value.
 9. **No bare ground.** Every block sits in a cell that touches its frame. Padding belongs to the cell, never a gap around a box.
 
+## Visual inspiration
+
+- **AI Engineer Europe 2027.** The programme pairs an oversized headline and a technical
+  illustration with a schedule set in aligned date and description columns. Fine vertical
+  guides tie the two halves together, and horizontal rules separate the schedule entries.
+  [Conference site](https://ai.engineer/europe/2027#speakers)
+
 ## For agents
 
 The [`gridline` skill](.claude/skills/gridline/SKILL.md) describes the drawing principle, the tokens,
